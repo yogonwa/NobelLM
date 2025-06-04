@@ -14,11 +14,9 @@ from typing import List, Dict, Tuple, Any, Optional
 import numpy as np
 import faiss
 from rag.model_config import get_model_config
+from rag.faiss_index import load_index, reload_index, clear_index, health_check
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
-
-# Cache loaded index and metadata to avoid reloading on every call
-_loaded_resources: Dict[str, Tuple[faiss.Index, List[Dict[str, Any]]]] = {}
 
 
 def is_invalid_vector(vec: np.ndarray) -> bool:
@@ -33,9 +31,6 @@ def load_index_and_metadata(model_id: str) -> Tuple[faiss.Index, List[Dict]]:
     """
     Loads and caches the FAISS index and metadata for the given model_id.
     """
-    if model_id in _loaded_resources:
-        return _loaded_resources[model_id]
-
     config = get_model_config(model_id)
     index_path = config["index_path"]
     metadata_path = config["metadata_path"]
@@ -45,11 +40,10 @@ def load_index_and_metadata(model_id: str) -> Tuple[faiss.Index, List[Dict]]:
     if not os.path.exists(metadata_path):
         raise FileNotFoundError(f"Metadata file not found: {metadata_path}")
 
-    index = faiss.read_index(index_path)
+    index = load_index(model_id=model_id)
     with open(metadata_path, 'r', encoding='utf-8') as f:
         metadata = [json.loads(line) for line in f]
 
-    _loaded_resources[model_id] = (index, metadata)
     return index, metadata
 
 
@@ -112,7 +106,15 @@ def query_index(
     faiss.normalize_L2(filtered_vectors)
 
     # Defensive: Check filtered_vectors shape
+    logger.info(f"filtered_vectors shape: {filtered_vectors.shape}, dtype: {filtered_vectors.dtype}")
+    logger.info(f"query_embedding shape: {query_embedding.shape}, dtype: {query_embedding.dtype}")
+    logger.info(f"valid_indices: {valid_indices}")
+    logger.info(f"Number of filtered metadata: {len(filtered_metadata)}")
+    logger.info(f"FAISS index.ntotal: {index.ntotal}")
     if filtered_vectors.ndim != 2 or query_embedding.ndim != 2:
+        logger.error(f"BAD SHAPE: filtered_vectors={filtered_vectors.shape}, query_embedding={query_embedding.shape}")
+        logger.error(f"filtered_vectors: {filtered_vectors}")
+        logger.error(f"query_embedding: {query_embedding}")
         raise ValueError(f"Vectors have unexpected shape: filtered_vectors={filtered_vectors.shape}, query_embedding={query_embedding.shape}")
 
     # Search over filtered vectors (cosine similarity via inner product)

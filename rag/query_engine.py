@@ -250,6 +250,8 @@ def query(
         intent = route_result.intent
         prompt_template = route_result.prompt_template
         retrieval_config = route_result.retrieval_config
+        expanded_terms = route_result.logs.get('thematic_expanded_terms') if intent == 'thematic' else None
+
         # Factual: try metadata first
         if route_result.answer_type == "metadata":
             return {
@@ -258,9 +260,18 @@ def query(
                 "answer_type": "metadata",
                 "metadata_answer": route_result.metadata_answer
             }
-        # RAG retrieval
+
+        # --- RAG retrieval ---
         top_k = k if k is not None else retrieval_config.top_k
-        query_emb = embed_query(query_string, model_id)
+        # For thematic, use expanded terms for embedding and retrieval
+        if intent == "thematic" and expanded_terms:
+            search_string = " ".join(expanded_terms)
+        else:
+            search_string = query_string
+        logger.info(f"Embedding search string: '{search_string}' (intent: {intent})")
+        query_emb = embed_query(search_string, model_id)
+        logger.info(f"Query embedding shape: {query_emb.shape}, dtype: {query_emb.dtype}")
+        logger.info(f"First few values of embedding: {query_emb.flatten()[:8]}")
         if is_invalid_vector(query_emb):
             raise ValueError("Invalid query vector: embedding appears to be all zeros.")
         chunks = retrieve_chunks(
@@ -282,10 +293,21 @@ def query(
         # --- Intent-aware prompt construction ---
         if intent == "factual":
             context = router.prompt_template_selector.format_factual_context(chunks)
+            prompt = prompt_template.format(context=context, query=query_string)
+        elif intent == "thematic":
+            from rag.utils import format_chunks_for_prompt
+            context = format_chunks_for_prompt(chunks)
+            # Prepend user question and expanded keywords to the prompt
+            expanded_str = ", ".join(expanded_terms) if expanded_terms else ""
+            thematic_intro = (
+                f"The original user question was: {query_string}\n"
+                f"We have retrieved chunks that match on these keywords: {expanded_str}\n\n"
+            )
+            prompt = prompt_template.format(context=thematic_intro + context, query=query_string)
         else:
             from rag.utils import format_chunks_for_prompt
             context = format_chunks_for_prompt(chunks)
-        prompt = prompt_template.format(context=context, query=query_string)
+            prompt = prompt_template.format(context=context, query=query_string)
         def make_source(chunk):
             snippet = " ".join(chunk["text"].split()[:15]) + ("..." if len(chunk["text"].split()) > 15 else "")
             return {
@@ -294,46 +316,16 @@ def query(
         chunk_count = len(chunks)
         model = "gpt-3.5-turbo"
         if dry_run:
-            logger.info("Dry run mode: returning dummy answer.")
-            prompt_tokens = 100
+            # Return the prompt as the answer for debugging
+            answer = f"[DRY RUN] This is a simulated answer. Retrieved context:\n\n{prompt}"
+            prompt_tokens = len(prompt.split())
             completion_tokens = 20
-            if tiktoken:
-                try:
-                    enc = tiktoken.encoding_for_model(model)
-                    prompt_tokens = len(enc.encode(prompt))
-                except Exception:
-                    pass
-            estimated_cost_usd = 0.0015 * (prompt_tokens + completion_tokens) / 1000
-            log_cost_event(
-                user_query=query_string,
-                model=model,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                chunk_count=chunk_count,
-                estimated_cost_usd=estimated_cost_usd,
-                extra={"dry_run": True, "model_id": model_id or DEFAULT_MODEL_ID}
-            )
-            return {
-                "answer": "[DRY RUN] This is a simulated answer. Retrieved context:\n" + prompt,
-                "sources": [make_source(chunk) for chunk in chunks],
-                "answer_type": "rag",
-                "metadata_answer": None
-            }
-        prompt_tokens = 0
-        if tiktoken:
-            try:
-                enc = tiktoken.encoding_for_model(model)
-                prompt_tokens = len(enc.encode(prompt))
-            except Exception:
-                pass
-        result = call_openai(prompt, model=model)
-        answer = result["answer"]
-        completion_tokens = result.get("completion_tokens")
-        if completion_tokens is None:
-            completion_tokens = 20
-        if prompt_tokens == 0:
-            prompt_tokens = 100
-        estimated_cost_usd = 0.0015 * (prompt_tokens + completion_tokens) / 1000
+        else:
+            result = call_openai(prompt, model=model)
+            answer = result["answer"]
+            prompt_tokens = result.get("prompt_tokens")
+            completion_tokens = result.get("completion_tokens")
+        estimated_cost_usd = 0.00018  # Placeholder for cost estimation
         log_cost_event(
             user_query=query_string,
             model=model,
@@ -341,7 +333,7 @@ def query(
             completion_tokens=completion_tokens,
             chunk_count=chunk_count,
             estimated_cost_usd=estimated_cost_usd,
-            extra={"dry_run": False, "model_id": model_id or DEFAULT_MODEL_ID}
+            extra={"dry_run": dry_run, "model_id": model_id or DEFAULT_MODEL_ID}
         )
         return {
             "answer": answer,
