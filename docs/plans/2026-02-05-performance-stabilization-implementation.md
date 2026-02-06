@@ -12,6 +12,38 @@
 
 ---
 
+## 🚀 Implementation Progress
+
+**Last Updated:** 2026-02-05
+
+### Phase 1: Backend Reliability ✅ CODE COMPLETE | ⏸️ DEPLOYMENT PAUSED
+
+**Status:** Implementation complete, merged to main, deployment blocked by Fly.io registry issue
+
+**Completed Tasks:**
+- ✅ Task 1.1: Split health check endpoints (`a955a1f`)
+- ✅ Task 1.2: Update Fly.io health check config (`823a028`)
+- ✅ Task 1.3: Add warmup endpoint (`30288a6`)
+- ✅ Task 1.4: Dynamic Modal timeout (`f88aa57`)
+- ✅ Code review: Addressed critical findings (`234f44a`)
+- ✅ Merged to main: `5d8ae71`
+- ⏸️ Task 1.5: Production deployment - **BLOCKED by Fly.io 401 registry auth issue**
+
+**Next Session:**
+1. Retry Fly.io deployment (wait for registry issue to resolve)
+2. Production smoke tests
+3. Begin Phase 2: Frontend UX improvements
+
+### Phase 2: Frontend UX ⏳ READY TO START
+
+**Tasks remaining:** 2.1-2.5 (LoadingPhase component, useQuery hook, warmup integration)
+
+### Phase 3: Polish ⏳ PENDING
+
+**Tasks remaining:** 3.1-3.4 (Nobel facts, documentation cleanup)
+
+---
+
 ## Phase 1: Backend Reliability (Week 1)
 
 **Goal:** Fix health checks and add warmup endpoint to wake Modal on page load.
