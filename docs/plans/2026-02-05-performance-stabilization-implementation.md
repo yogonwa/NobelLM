@@ -1361,3 +1361,88 @@ cd frontend && fly deploy --config fly.toml
 ---
 
 **Plan Complete:** Ready for execution via `superpowers:executing-plans` or `superpowers:subagent-driven-development`
+
+---
+
+## Session Resumption Guide (Added 2026-02-06)
+
+### How to Resume This Work
+
+**Current State:**
+- Branch: `feature/performance-stabilization`
+- Location: `/Users/joegonwa/Projects/NobelLM/.worktrees/performance-stabilization`
+- Status: Phase 1 & 2 complete, Phase 3 pending
+
+**Quick Resume:**
+```bash
+# 1. Navigate to worktree
+cd /Users/joegonwa/Projects/NobelLM/.worktrees/performance-stabilization
+
+# 2. Verify branch
+git branch --show-current  # Should show: feature/performance-stabilization
+
+# 3. Review what's done
+git log --oneline | head -10
+
+# 4. Check deployment readiness
+cat DEPLOYMENT_READY.md
+```
+
+**Two Paths Forward:**
+
+**Path A: Deploy Phase 2 First**
+1. Review `DEPLOYMENT_READY.md`
+2. Manually test in staging/local if desired
+3. Deploy to production following deployment steps
+4. Monitor for 24-48 hours
+5. Then return to implement Phase 3
+
+**Path B: Complete Phase 3 Before Deployment**
+1. Continue with Task 3.1 (Nobel facts)
+2. Complete remaining Phase 3 tasks
+3. Deploy all phases together
+4. Single production validation cycle
+
+**Recommended:** Path A (deploy Phase 2, validate, then Phase 3)
+
+### Key Learnings from This Session
+
+1. **Architecture First:** Always read existing component implementations before planning refactors
+2. **Option B Success:** Integrated useQuery hook in parent (Home.tsx) instead of refactoring child (QueryInput)
+3. **Environment Constraints:** Python 3.11 required; skipped backend local testing when blocked
+4. **React Hook Testing:** Always use `waitFor()` for async state updates in tests
+
+### Files Modified (vs main)
+
+**Backend (already on main):**
+- Phase 1 changes were committed in earlier session
+
+**Frontend (this branch):**
+- `frontend/src/App.tsx`
+- `frontend/src/components/LoadingPhase.tsx` + `.test.tsx`
+- `frontend/src/hooks/useQuery.ts` + `.test.ts`
+- `frontend/src/pages/Home.tsx`
+
+**Documentation:**
+- `docs/plans/2026-02-05-performance-stabilization-implementation.md` (this file)
+- `DEPLOYMENT_READY.md`
+
+### Test Coverage
+
+- LoadingPhase: 5/5 tests passing ✅
+- useQuery hook: 3/3 tests passing ✅
+- Production build: ✅ Successful
+
+### Contact Points for Phase 3
+
+When resuming Phase 3:
+- Task 3.1: See lines 1007-1101 (Nobel facts component)
+- Task 3.2: See lines 1103-1147 (Archive docs)
+- Task 3.3: See lines 1149-1191 (Update CLAUDE.md)
+- Task 3.4: See lines 1193-1268 (Final deployment)
+
+---
+
+**Session End:** 2026-02-06
+**Ready for:** User decision on deployment vs. Phase 3 continuation
+**Plan Complete:** Ready for execution via `superpowers:executing-plans`
