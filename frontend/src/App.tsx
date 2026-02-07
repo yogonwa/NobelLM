@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, NavLink } from 'react-router-dom';
 import Home from './pages/Home';
 import About from './About';
@@ -13,6 +14,21 @@ declare global {
 }
 
 function App() {
+  // Warmup backend on page load
+  useEffect(() => {
+    const warmupBackend = async () => {
+      try {
+        await fetch('/api/warmup', { method: 'GET' })
+        console.log('✓ Backend warmup initiated')
+      } catch (error) {
+        console.warn('Backend warmup failed:', error)
+        // Non-critical, don't show error to user
+      }
+    }
+
+    warmupBackend()
+  }, []) // Run once on mount
+
   return (
     <ErrorBoundary>
       <Router>
