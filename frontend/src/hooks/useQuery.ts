@@ -24,7 +24,7 @@ export default function useQuery(): UseQueryReturn {
   const [result, setResult] = useState<QueryResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const startTimeRef = useRef<number>(0)
-  const intervalRef = useRef<NodeJS.Timeout | null>(null)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   // Update elapsed time and phase
   useEffect(() => {
