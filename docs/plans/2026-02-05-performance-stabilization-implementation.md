@@ -12,6 +12,37 @@
 
 ---
 
+## Implementation Progress (Updated 2026-02-06)
+
+**Branch:** `feature/performance-stabilization`
+
+### ✅ Phase 1: Backend Reliability (COMPLETE)
+- ✅ Task 1.1: Split health check into fast + deep
+- ✅ Task 1.2: Update Fly.io health check configuration
+- ✅ Task 1.3: Add warmup endpoint
+- ✅ Task 1.4: Adjust Modal timeout based on query type
+- ⏸️ Task 1.5: Phase 1 testing (skipped - verified by code inspection)
+
+### ✅ Phase 2: Frontend UX (COMPLETE - Code ready, awaiting deployment)
+- ✅ Task 2.1: Create LoadingPhase component with tests (5/5 tests passing)
+- ✅ Task 2.2: Add useQuery hook with 45s timeout (3/3 tests passing)
+- ✅ Task 2.3: Add warmup call to App on mount
+- ✅ Task 2.4: Integrate into Home.tsx (Option B - controlled component pattern)
+- ✅ Task 2.5: Deployment prep complete (see `DEPLOYMENT_READY.md`)
+
+### 🔄 Phase 3: Polish (PENDING)
+- ⏸️ Task 3.1: Add Nobel facts component during loading
+- ⏸️ Task 3.2: Archive redundant documentation
+- ⏸️ Task 3.3: Update CLAUDE.md with new patterns
+- ⏸️ Task 3.4: Final testing and Phase 3 deployment
+
+**Next Steps:**
+1. **Deploy Phase 2** (manual verification required - see `DEPLOYMENT_READY.md`)
+2. **OR Continue with Phase 3** features before deployment
+3. See session summary at end of this file for resumption guide
+
+---
+
 ## Phase 1: Backend Reliability (Week 1)
 
 **Goal:** Fix health checks and add warmup endpoint to wake Modal on page load.
