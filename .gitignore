@@ -208,3 +208,5 @@ logs/audit/audit_log_*.jsonl
 
 # Git worktrees (isolated development workspaces)
 .worktrees/
+CLAUDE.local.md
+.pm/initiatives/*/design-context.md
