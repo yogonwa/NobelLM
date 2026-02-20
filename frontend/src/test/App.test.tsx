@@ -6,6 +6,6 @@ describe('App', () => {
   it('renders without crashing', () => {
     render(<App />)
     // Check that the NobelLM title is present
-    expect(screen.getByText('NobelLM')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'NobelLM' })).toBeInTheDocument()
   })
 }) 
