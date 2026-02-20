@@ -5,8 +5,10 @@ import ResponseDisplay from '../components/ResponseDisplay';
 import SourceCitation from '../components/SourceCitation';
 import SuggestedPrompts from '../components/SuggestedPrompts';
 import RetryFeedbackModal from '../components/RetryFeedbackModal';
-import type { QueryResponse, SuggestedPrompt } from '../types';
-import { fetchQueryResponse, warmUpServices } from '../utils/api';
+import LoadingPhase from '../components/LoadingPhase';
+import type { SuggestedPrompt, QueryResponse } from '../types';
+import { warmUpServices } from '../utils/api';
+import useQuery from '../hooks/useQuery';
 import nobelLogo from '../assets/nobel_logo.png';
 import { Link } from 'react-router-dom';
 
@@ -20,13 +22,20 @@ declare global {
 }
 
 const Home: React.FC = () => {
-  const [response, setResponse] = useState<QueryResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const { submitQuery, result, phase, elapsed, loading, error } = useQuery();
   const [currentQuery, setCurrentQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
   const [servicesWarmed, setServicesWarmed] = useState(false);
   const [showRetryModal, setShowRetryModal] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+
+  // Map hook values to component props
+  const isLoading = loading;
+  const response: QueryResponse | null = result ? {
+    answer: result.answer,
+    sources: result.sources,
+    error: result.error
+  } : null;
 
   const suggestedPrompts: SuggestedPrompt[] = [
     { id: 'prompt1', text: 'Who won the Nobel Prize in Literature in 1965?' },
@@ -67,65 +76,42 @@ const Home: React.FC = () => {
 
   const handleSubmit = async (query: string) => {
     if (!query.trim()) return;
-    
+
     setCurrentQuery(query);
     setHasSearched(true);
-    setIsLoading(true);
     setRetryCount(0);
     setShowRetryModal(false);
-    
+
     const startTime = Date.now();
-    
-    try {
-      const result = await fetchQueryResponse(query);
-      
-      // Check if the result has an error after retry attempts
-      if (result.error && retryCount > 0) {
-        setShowRetryModal(true);
-        setResponse(null);
-      } else {
-        setResponse(result);
-      }
-      
-      // Track successful query
-      if (typeof window !== 'undefined' && window.umami) {
+
+    // Submit query using useQuery hook
+    await submitQuery(query);
+
+    // Track query (success or error)
+    if (typeof window !== 'undefined' && window.umami) {
+      if (error) {
+        window.umami.track('Query error', {
+          query_length: query.length,
+          error_type: 'api_error',
+          error_message: error,
+          services_warmed: servicesWarmed,
+          retry_count: retryCount
+        });
+      } else if (result) {
         window.umami.track('Query success', {
           query_length: query.length,
-          response_time: Date.now() - startTime,
+          result_time: Date.now() - startTime,
           has_special_chars: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(query),
           contains_quotes: /["']/.test(query),
           services_warmed: servicesWarmed,
           retry_count: retryCount
         });
       }
-      
-    } catch (error) {
-      const errorResponse = {
-        answer: '',
-        sources: [],
-        error: 'An error occurred while processing your request. Please try again.'
-      };
-      
-      // Show retry modal if this is after a retry attempt
-      if (retryCount > 0) {
-        setShowRetryModal(true);
-        setResponse(null);
-      } else {
-        setResponse(errorResponse);
-      }
-      
-      // Track query error
-      if (typeof window !== 'undefined' && window.umami) {
-        window.umami.track('Query error', {
-          query_length: query.length,
-          error_type: 'api_error',
-          error_message: error instanceof Error ? error.message : 'Unknown error',
-          services_warmed: servicesWarmed,
-          retry_count: retryCount
-        });
-      }
-    } finally {
-      setIsLoading(false);
+    }
+
+    // Show retry modal on error after retries
+    if (error && retryCount > 0) {
+      setShowRetryModal(true);
     }
   };
 
@@ -143,10 +129,8 @@ const Home: React.FC = () => {
   };
 
   const handleClearSearch = () => {
-    setResponse(null);
     setCurrentQuery('');
     setHasSearched(false);
-    setIsLoading(false);
   };
 
   // Results page layout
@@ -178,8 +162,8 @@ const Home: React.FC = () => {
               
               {/* Search input - takes remaining space */}
               <div className="flex-1 animate-fade-in" style={{ animationDelay: '0.1s' }}>
-                <QueryInput 
-                  onSubmit={handleSubmit} 
+                <QueryInput
+                  onSubmit={handleSubmit}
                   isLoading={isLoading}
                   initialValue={currentQuery}
                   compact={true}
@@ -202,16 +186,41 @@ const Home: React.FC = () => {
 
           {/* Results content */}
           <div className="space-y-8 pb-12">
-            <div className="animate-fade-in" style={{ animationDelay: '0.2s' }}>
-              <ResponseDisplay response={response} isLoading={isLoading} onRetry={handleRetry} />
-            </div>
-            
-            {response && response.sources.length > 0 && !isLoading && (
+            {/* Progressive loading phases */}
+            {isLoading && phase && (
+              <div className="animate-fade-in" style={{ animationDelay: '0.2s' }}>
+                <LoadingPhase phase={phase} elapsed={elapsed} />
+              </div>
+            )}
+
+            {/* Error display with retry */}
+            {error && !isLoading && (
+              <div className="animate-fade-in" style={{ animationDelay: '0.2s' }}>
+                <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+                  <p className="text-red-800 mb-4">{error}</p>
+                  <button
+                    onClick={handleRetry}
+                    className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all"
+                  >
+                    Try Again
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Response display */}
+            {!isLoading && !error && response && (
+              <div className="animate-fade-in" style={{ animationDelay: '0.2s' }}>
+                <ResponseDisplay response={response} isLoading={isLoading} onRetry={handleRetry} />
+              </div>
+            )}
+
+            {response && response.sources && response.sources.length > 0 && !isLoading && (
               <div className="animate-fade-in" style={{ animationDelay: '0.3s' }}>
                 <SourceCitation sources={response.sources} />
               </div>
             )}
-            
+
             {/* Bottom Try Again button - only show after results are loaded */}
             {(response || (!isLoading && hasSearched)) && (
               <div className="flex justify-center pt-8 border-t border-gray-100 animate-fade-in" style={{ animationDelay: '0.4s' }}>
@@ -267,10 +276,10 @@ const Home: React.FC = () => {
             <QueryInput onSubmit={handleSubmit} isLoading={isLoading} />
           </div>
         </div>
-        
+
         <div className="pb-8 animate-fade-in" style={{ animationDelay: '0.4s' }}>
-          <SuggestedPrompts 
-            prompts={suggestedPrompts} 
+          <SuggestedPrompts
+            prompts={suggestedPrompts}
             onPromptClick={handleSubmit}
             isLoading={isLoading}
           />
