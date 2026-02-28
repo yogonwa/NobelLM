@@ -36,6 +36,14 @@ import argparse
 from datetime import datetime, timezone
 import shutil
 
+DEFAULT_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/120.0.0.0 Safari/537.36"
+    )
+}
+
 FACTS_INPUT_JSON = "data/nobel_literature_facts_urls.json"
 OUTPUT_JSON = "data/nobel_literature.json"
 SPEECH_DIR = "data/literature_speeches"
@@ -148,7 +156,7 @@ def infer_country(place_of_birth: str | None) -> str | None:
     return place_of_birth.strip() if place_of_birth else None
 
 def scrape_facts_page(url: str) -> Dict:
-    response = requests.get(url)
+    response = requests.get(url, headers=DEFAULT_HEADERS)
     if response.status_code != 200:
         logger.error(f"Failed to fetch {url}")
         return {}
@@ -175,7 +183,7 @@ def extract_speech_text(soup: BeautifulSoup) -> Optional[str]:
 
 def fetch_and_save_speech(url: str, save_path: str, label: str) -> str | None:
     try:
-        response = requests.get(url, timeout=10)
+        response = requests.get(url, timeout=10, headers=DEFAULT_HEADERS)
         if response.status_code != 200:
             logger.warning(f"{label} not found at {url} (status {response.status_code})")
             return None
@@ -404,7 +412,7 @@ def main(input_json: str = FACTS_INPUT_JSON, year: int | None = None):
         if not lecture_pdf_url or not success:
             # Fallback to HTML extraction
             try:
-                resp = requests.get(lecture_url, timeout=10)
+                resp = requests.get(lecture_url, timeout=10, headers=DEFAULT_HEADERS)
                 html = resp.text
                 soup = BeautifulSoup(html, "html.parser")
                 # Check for <h1>Page Not Found</h1>
@@ -455,7 +463,7 @@ def main(input_json: str = FACTS_INPUT_JSON, year: int | None = None):
         ceremony_path = os.path.join(CEREMONY_DIR, f"{year}.txt")
         ceremony_speech_text = None
         try:
-            resp = requests.get(ceremony_url, timeout=10)
+            resp = requests.get(ceremony_url, timeout=10, headers=DEFAULT_HEADERS)
             if resp.status_code == 200:
                 ceremony_speech_text = extract_ceremony_speech_text(resp.text)
                 if ceremony_speech_text and len(ceremony_speech_text.split()) > 10:
@@ -475,7 +483,7 @@ def main(input_json: str = FACTS_INPUT_JSON, year: int | None = None):
         acceptance_path = os.path.join(ACCEPTANCE_SPEECH_DIR, f"{year}_{lastname}.txt")
         acceptance_speech_text = None
         try:
-            resp = requests.get(acceptance_url, timeout=10)
+            resp = requests.get(acceptance_url, timeout=10, headers=DEFAULT_HEADERS)
             if resp.status_code == 200:
                 acceptance_speech_text = extract_acceptance_speech_text(resp.text)
                 if acceptance_speech_text and len(acceptance_speech_text.split()) > 10:
@@ -624,7 +632,7 @@ if __name__ == "__main__":
     if args.test_acceptance_url:
         import requests
         print(f"[TEST] Fetching {args.test_acceptance_url}")
-        resp = requests.get(args.test_acceptance_url)
+        resp = requests.get(args.test_acceptance_url, headers=DEFAULT_HEADERS)
         html = resp.text
         speech = extract_acceptance_speech_text(html)
         print("\n--- Extracted Speech ---\n")

@@ -18,6 +18,14 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/120.0.0.0 Safari/537.36"
+    )
+}
+
 
 def clean_speech_text(text: str) -> str:
     """
@@ -83,7 +91,7 @@ def extract_nobel_lecture(url: str, min_words: int = 50) -> Dict[str, Optional[s
     min_words: Minimum number of words required for transcript to be considered valid (default 50).
     """
     try:
-        response = requests.get(url, timeout=10)
+        response = requests.get(url, timeout=10, headers=DEFAULT_HEADERS)
         if response.status_code != 200:
             logger.warning(f"Nobel lecture page not found at {url} (status {response.status_code})")
             return {"nobel_lecture_title": None, "nobel_lecture_text": None}
@@ -118,7 +126,7 @@ def find_english_pdf_url(lecture_url: str) -> Optional[str]:
     Returns the absolute URL or None if not found.
     """
     try:
-        response = requests.get(lecture_url, timeout=10)
+        response = requests.get(lecture_url, timeout=10, headers=DEFAULT_HEADERS)
         if response.status_code != 200:
             logger.warning(f"Lecture page not found at {lecture_url} (status {response.status_code})")
             return None
@@ -145,7 +153,7 @@ def download_pdf(url: str, save_path: str) -> bool:
     Returns True if successful, False otherwise.
     """
     try:
-        response = requests.get(url, timeout=20)
+        response = requests.get(url, timeout=20, headers=DEFAULT_HEADERS)
         if response.status_code == 200 and response.headers.get("content-type", "").startswith("application/pdf"):
             with open(save_path, "wb") as f:
                 f.write(response.content)
