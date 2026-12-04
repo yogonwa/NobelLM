@@ -33,3 +33,7 @@ qdrant-client
 
 # Cloud services
 modal
+
+# Phase 1: RAG modernization
+anthropic
+rank-bm25

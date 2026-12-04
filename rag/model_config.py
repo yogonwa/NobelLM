@@ -47,10 +47,19 @@ MODEL_CONFIGS: Dict[str, Dict] = {
         "index_path": os.path.join("data", "faiss_index", "index.faiss"),
         "metadata_path": os.path.join("data", "faiss_index", "chunk_metadata.jsonl"),
     },
+    # Phase 1: new Qdrant-only model — no FAISS paths
+    "openai-3-large": {
+        "model_name": "text-embedding-3-large",
+        "embedding_dim": 3072,
+        "qdrant_collection": "nobellm_openai_v2",
+    },
 }
 
 # Set the default model here
 DEFAULT_MODEL_ID = "bge-large"
+
+# Phase 1: new default for Qdrant-based pipeline
+OPENAI_MODEL_ID = "openai-3-large"
 
 
 def get_model_config(model_id: str = None) -> Dict:
